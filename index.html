@@ -405,7 +405,7 @@ code{padding:1px 6px;background:var(--bg);color:var(--green-hi);font:500 .9em ui
   <div class="dh"><h2 id="t5">Choose your edition</h2><button class="x" onclick="closeD(this)" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="opts">
     <button class="opt edition main" type="button" onclick="openD('windows')"><span class="l"><svg class="ic"><use href="#i-layers"/></svg><span class="copy"><span class="tag">★ Base edition</span><strong>Crit Launcher <span class="file-type">.exe</span></strong></span></span><span class="r">Choose<svg class="ic"><use href="#i-arrow"/></svg></span></button>
-    <button class="opt edition" type="button" onclick="openD('client')"><span class="l"><svg class="ic"><use href="#i-chip"/></svg><span class="copy"><strong>Crit Client <span class="file-type">.jar</span></strong></span></span><span class="r">Versions<svg class="ic"><use href="#i-arrow"/></svg></span></button>
+    <button class="opt edition" type="button" onclick="openD('client')"><span class="l"><svg class="ic"><use href="#i-chip"/></svg><span class="copy"><strong>Crit Client <span class="file-type">#</span></strong></span></span><span class="r">Versions<svg class="ic"><use href="#i-arrow"/></svg></span></button>
     <button class="opt edition" type="button" onclick="openD('lite')"><span class="l"><svg class="ic"><use href="#i-zap"/></svg><span class="copy"><strong>Crit Lite <span class="file-type">.exe</span></strong></span></span><span class="r">Latest<svg class="ic"><use href="#i-download"/></svg></span></button>
   </div>
 </dialog>
@@ -712,93 +712,92 @@ code{padding:1px 6px;background:var(--bg);color:var(--green-hi);font:500 .9em ui
     });
   }
 
-  async function loadClientVersions() {
-    const box = document.getElementById("clientVersions");
-    if (box.dataset.loaded) return;
-    try {
-      let versionData;
-      if (location.protocol === "file:") {
-        versionData = { fabric: { "26.2": "crit-client-26.2.jar", "1.21.11": "crit-client-1.21.11.jar" } };
-      } else {
-        const res = await fetch("assets/mods/versions.json", { cache: "no-cache" });
-        if (!res.ok) throw new Error("versions.json was not found");
-        versionData = await res.json();
+  
+async function loadClientVersions() {
+  const box = document.getElementById("clientVersions");
+  if (box.dataset.loaded) return;
+
+  const repo = "snigglaberry/crit-client";
+
+  const escape = value => String(value).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${repo}/releases/latest`,
+      { cache: "no-cache" }
+    );
+
+    if (!res.ok) throw new Error("Could not fetch latest GitHub release");
+
+    const release = await res.json();
+
+    // Only accept files named crit-client-VERSION.jar
+    const entries = (release.assets || [])
+      .map(asset => {
+        const match = asset.name.match(/^crit-client-(.+)\.jar$/i);
+        if (!match) return null;
+
+        return {
+          version: match[1],
+          name: asset.name,
+          url: asset.browser_download_url
+        };
+      })
+      .filter(Boolean);
+
+    // Sort versions numerically, newest first
+    entries.sort((a, b) => {
+      const av = a.version.split(".").map(Number);
+      const bv = b.version.split(".").map(Number);
+
+      for (let i = 0; i < Math.max(av.length, bv.length); i++) {
+        const diff = (bv[i] || 0) - (av[i] || 0);
+        if (diff !== 0) return diff;
       }
-      const entries = versionEntries(versionData);
-      if (!entries.length) throw new Error("No client versions were found");
-      const escape = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
-      box.innerHTML = entries.map(({ loader, version, file }) => {
-        const href = /^https?:\/\//i.test(file) ? file : `assets/mods/${String(file).replace(/^[/\\]+/, "")}`;
-        const label = loader ? `${loader} · ${version}` : version;
-        return `<a class="opt" href="${escape(href)}"><span class="l"><svg class="ic"><use href="#i-chip"/></svg>${escape(label)}</span><span class="r">${escape(file)}<svg class="ic"><use href="#i-download"/></svg></span></a>`;
-      }).join("");
-      box.dataset.loaded = "true";
-    } catch (err) {
-      box.innerHTML = `<p class="loading">Could not load client versions. <a href="assets/mods/versions.json">Open versions.json</a> to check the file path.</p>`;
-      console.error("Could not load Crit Client versions:", err);
-    }
-  }
 
-  dialogs.forEach(d => d.addEventListener("click", e => {
-    if (e.target !== d) return;
-    const r = d.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
-  }));
-
-  (function () {
-    const gal = document.getElementById("gallery");
-    const live = document.getElementById("caps");
-    const caps = [...gal.querySelectorAll(".cap")];
-    const shots = [...gal.querySelectorAll(".shot")];
-    const dots = [...gal.querySelectorAll(".dot")];
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let cur = 0, timer = null, hovering = false, focused = false;
-
-    function show(i) {
-      cur = (i + caps.length) % caps.length;
-      [caps, shots].forEach(list => list.forEach((el, n) => {
-        const on = n === cur;
-        el.classList.toggle("on", on);
-        el.toggleAttribute("inert", !on);
-        el.setAttribute("aria-hidden", on ? "false" : "true");
-      }));
-      dots.forEach((d, n) => {
-        d.classList.toggle("on", n === cur);
-        d.setAttribute("aria-current", n === cur ? "true" : "false");
-      });
-    }
-    function stop() { clearInterval(timer); timer = null; }
-    function start() {
-      stop();
-      if (reduce || hovering || focused) return;
-      timer = setInterval(() => show(cur + 1), 6000);
-    }
-    function go(i) { live.setAttribute("aria-live", "polite"); show(i); start(); }
-
-    document.getElementById("prev").addEventListener("click", () => go(cur - 1));
-    document.getElementById("next").addEventListener("click", () => go(cur + 1));
-    dots.forEach((d, n) => d.addEventListener("click", () => go(n)));
-
-    gal.addEventListener("mouseenter", () => { hovering = true; stop(); });
-    gal.addEventListener("mouseleave", () => { hovering = false; start(); });
-    gal.addEventListener("focusin", e => { if (e.target.matches(":focus-visible")) { focused = true; stop(); } });
-    gal.addEventListener("focusout", () => { focused = false; start(); });
-    gal.addEventListener("keydown", e => {
-      if (e.key === "ArrowLeft") go(cur - 1);
-      if (e.key === "ArrowRight") go(cur + 1);
+      return 0;
     });
 
-    let x0 = null;
-    gal.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
-    gal.addEventListener("touchend", e => {
-      if (x0 === null) return;
-      const dx = e.changedTouches[0].clientX - x0;
-      x0 = null;
-      if (Math.abs(dx) > 45) go(cur + (dx < 0 ? 1 : -1));
-    }, { passive: true });
+    if (!entries.length) {
+      box.innerHTML = '<p class="loading">No compatible Crit Client JAR files found in the latest release.</p>';
+      return;
+    }
 
-    start();
-  })();
+    box.innerHTML = entries.map(entry => `
+      <a class="opt" href="${escape(entry.url)}">
+        <span class="l">
+          <svg class="ic"><use href="#i-chip"/></svg>
+          Fabric · ${escape(entry.version)}
+        </span>
+        <span class="r">
+          Download
+          <svg class="ic"><use href="#i-download"/></svg>
+        </span>
+      </a>
+    `).join("");
+
+    box.dataset.loaded = "true";
+
+  } catch (err) {
+    console.error("Could not load Crit Client versions:", err);
+
+    box.innerHTML = `
+      <p class="loading">
+        Could not load Crit Client versions.
+        <a href="https://github.com/${repo}/releases/latest" target="_blank" rel="noopener noreferrer">
+          View latest release
+        </a>
+      </p>
+    `;
+  }
+}
+
 
   async function loadDownloadCount() {
     const el = document.getElementById("downloadCount");
