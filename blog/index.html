@@ -524,6 +524,11 @@
 
             return {
               ...m,
+              thumbnail: m.thumbnail
+                ? (/^(https?:)?\/\//.test(m.thumbnail) || m.thumbnail.startsWith('/')
+                    ? m.thumbnail
+                    : '/' + m.thumbnail)
+                : '',
               slug,
               url: POST_PREFIX + encodeURIComponent(slug)
             };

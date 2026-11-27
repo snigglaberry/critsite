@@ -20,5 +20,11 @@
       "destination": "https://discord.gg/SyxeBQvvwY",
       "permanent": false
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/blog/posts/:slug",
+      "destination": "/blog/index.html"
+    }
   ]
 }
