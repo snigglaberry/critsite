@@ -5,8 +5,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#101010">
-  <meta name="description" content="Posts from Crit Launcher.">
-  <title>Posts — Crit Launcher</title>
+  <meta name="description" content="Posts from Crit Softworks.">
+  <title>Posts | Crit Softworks</title>
   <link rel="icon" href="/blog/crit-icon.svg" type="image/svg+xml">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -385,13 +385,13 @@
 <body>
   <header class="topbar">
     <div class="shell nav">
-      <a class="brand" href="/blog/">
-        <img src="/blog/crit-icon.svg" alt="Crit Launcher">
-        <div>Crit Launcher <span>/ Posts</span></div>
+      <a class="brand" href="/">
+        <img src="/blog/crit-icon.svg" alt="Crit Softworks">
+        <div>Crit Softworks <span>/ Blog</span></div>
       </a>
 
-      <a class="navlink" href="https://critlauncher.xyz">
-        critlauncher.xyz ↗
+      <a class="navlink" href="/minecraft/">
+        Crit Minecraft
       </a>
     </div>
   </header>
@@ -411,7 +411,7 @@
 
   <footer class="footer">
     <div class="shell">
-      <span>© <span id="year"></span> Crit Launcher</span>
+      <span>© <span id="year"></span> Crit Softworks</span>
       <span>Built for the community.</span>
     </div>
   </footer>
@@ -543,7 +543,7 @@
           route();
 
         } catch (e) {
-          console.error('Crit Launcher posts:', e);
+          console.error('Crit Softworks posts:', e);
 
           $('#count').textContent = '';
 
@@ -566,12 +566,12 @@
             ${
               p.thumbnail
                 ? `<img class="thumb" src="${esc(p.thumbnail)}" alt="" loading="lazy" onerror="this.style.display='none'">`
-                : `<div class="thumb empty">CRIT LAUNCHER</div>`
+                : `<div class="thumb empty">CRIT SOFTWORKS</div>`
             }
 
             <div class="postbody">
               <div class="meta">
-                <span>${esc(p.author || 'Crit Launcher')}</span>
+                <span>${esc(p.author || 'Crit Softworks')}</span>
                 <i class="dot"></i>
                 <span>Article</span>
               </div>
@@ -594,7 +594,7 @@
 
         const canonical = location.origin + p.url;
 
-        document.title = p.title + ' — Crit Launcher';
+        document.title = p.title + ' | Crit Softworks';
 
         setMeta('description', excerpt(p.body) || p.title);
         setMeta('og:title', p.title, 'property');
@@ -608,14 +608,14 @@
         article.innerHTML = `
           <a class="back" href="/blog/">← All posts</a>
 
-          <div class="eyebrow">Crit Launcher · Article</div>
+          <div class="eyebrow">Crit Softworks | Article</div>
 
           <h1>${esc(p.title)}</h1>
 
           <div class="meta">
-            <span>${esc(p.author || 'Crit Launcher')}</span>
+            <span>${esc(p.author || 'Crit Softworks')}</span>
             <i class="dot"></i>
-            <span>Crit Launcher</span>
+            <span>Crit Softworks</span>
           </div>
 
           ${
@@ -670,7 +670,7 @@
             listing.classList.add('hidden');
             article.classList.remove('hidden');
 
-            document.title = 'Post not found — Crit Launcher';
+            document.title = 'Post not found | Crit Softworks';
 
             article.innerHTML = `
               <a class="back" href="/blog/">← All posts</a>
@@ -682,9 +682,9 @@
           article.classList.add('hidden');
           listing.classList.remove('hidden');
 
-          document.title = 'Posts — Crit Launcher';
+           document.title = 'Posts | Crit Softworks';
 
-          setMeta('description', 'Posts from Crit Launcher.');
+           setMeta('description', 'Posts from Crit Softworks.');
         }
       }
 
