@@ -16,6 +16,21 @@
   ],
   "redirects": [
     {
+      "source": "/minecraft",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/minecraft/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/minecraft/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
       "source": "/discord",
       "destination": "https://discord.gg/SyxeBQvvwY",
       "permanent": false
