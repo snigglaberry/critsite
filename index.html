@@ -549,9 +549,9 @@ code{padding:1px 5px;border-radius:4px;background:#1c1c1c;font:400 .92em var(--m
         <span class="opt-l"><svg class="ic" aria-hidden="true"><use href="#i-terminal"/></svg>Linux</span>
         <span class="opt-r">AppImage<svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></span>
       </a>
-      <a class="opt" href="https://github.com/snigglaberry/critsite/releases/download/androidv1/Crit.launcher.apk">
+      <a class="opt" id="androidDownload" href="https://github.com/snigglaberry/crit-android/releases">
         <span class="opt-l"><svg class="ic" aria-hidden="true"><use href="#i-smartphone"/></svg>Android</span>
-        <span class="opt-r">APK<svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></span>
+        <span class="opt-r" id="androidDownloadType">View releases<svg class="ic" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></span>
       </a>
       <div class="opt off">
         <span class="opt-l"><svg class="ic" aria-hidden="true"><use href="#i-laptop"/></svg>macOS</span>
@@ -717,9 +717,11 @@ code{padding:1px 5px;border-radius:4px;background:#1c1c1c;font:400 .92em var(--m
   goTo(0);
 
   /* ---------- OS detection ---------- */
+  const ANDROID_RELEASES = "https://github.com/snigglaberry/crit-android/releases";
+  const ANDROID_LATEST_RELEASE_API = "https://api.github.com/repos/snigglaberry/crit-android/releases/latest";
+
   (function () {
     const REL = "https://github.com/snigglaberry/crit-launcher/releases/latest/download/";
-    const ANDROID_APK = "https://github.com/snigglaberry/critsite/releases/download/androidv1/Crit.launcher.apk";
     const ua = navigator.userAgent || "";
     const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
     let os = "unknown";
@@ -732,7 +734,7 @@ code{padding:1px 5px;border-radius:4px;background:#1c1c1c;font:400 .92em var(--m
     else if (/linux|x11/i.test(plat + " " + ua)) os = "linux";
 
     const cfg = {
-      android: { label: "Download for Android", sub: "Crit.launcher.apk", icon: "i-smartphone", href: ANDROID_APK },
+      android: { label: "Download for Android", sub: "Latest Android release", icon: "i-smartphone", href: ANDROID_RELEASES },
       windows: { label: "Download for Windows", sub: "Installer or standalone", icon: "i-windows", dialog: "windows" },
       linux: { label: "Download for Linux", sub: "AppImage · x86_64", icon: "i-terminal", href: REL + "Crit_Launcher_linux.AppImage" },
       mac: { label: "macOS coming soon", sub: "Windows, Linux and Android available", icon: "i-laptop", off: true },
@@ -765,6 +767,40 @@ code{padding:1px 5px;border-radius:4px;background:#1c1c1c;font:400 .92em var(--m
     } else {
       btn.removeAttribute("role");
       btn.href = cfg.href;
+    }
+  })();
+
+  (async function loadAndroidDownload() {
+    const androidLink = $("#androidDownload");
+    const downloadType = $("#androidDownloadType");
+    try {
+      const res = await fetch(ANDROID_LATEST_RELEASE_API, { cache: "no-cache" });
+      if (res.status === 404) {
+        downloadType.firstChild.textContent = "No release yet";
+        return;
+      }
+      if (!res.ok) throw new Error("Could not fetch the latest Android release");
+
+      const release = await res.json();
+      const match = /^v(\d+\.\d+\.\d+(?:-crit\.\d+)?)\+\d+$/.exec(release.tag_name || "");
+      if (!match) throw new Error("Latest Android release has an invalid tag");
+
+      const version = match[1];
+      const assets = release.assets || [];
+      const apk = assets.find(asset => asset.name === `CritLauncher-${version}-arm64-v8a.apk`)
+        || assets.find(asset => asset.name === `CritLauncher-${version}.apk`);
+      if (!apk || !apk.browser_download_url) throw new Error("Latest Android release has no supported APK");
+
+      androidLink.href = apk.browser_download_url;
+      downloadType.firstChild.textContent = apk.name.includes("-arm64-v8a") ? "ARM64 APK" : "Universal APK";
+      const mainDownload = $("#dlMain");
+      if (mainDownload.href === ANDROID_RELEASES) {
+        mainDownload.href = apk.browser_download_url;
+        $("#dlSub").textContent = apk.name;
+      }
+    } catch (err) {
+      console.error("Could not load Android download:", err);
+      downloadType.firstChild.textContent = "View releases";
     }
   })();
 
